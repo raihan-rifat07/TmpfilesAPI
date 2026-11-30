@@ -1,8 +1,6 @@
 # tmpfiles — guest file uploader
 
-A clean, minimal guest uploader for **https://tmpfiles.org**, with the SfileX
-design (same layout, fonts and upload card as the SfileUploaderAPI suite —
-hero, floating glass nav, upload card, feature grid).
+A clean, airy guest uploader for **https://tmpfiles.org** — violet gradient, timer card, expiry pills, Sfile-inspired but its own design.
 
 - Guest upload, no account, no API key.
 - Guest cap: **100 MB** per file. Deleted after 1 hour by default (expire 60–172800s).

@@ -66,7 +66,12 @@ export function UploadPanel() {
         <input ref={inputRef} hidden type="file" onChange={(e) => choose(e.target.files?.[0] || null)} />
         {file ? <><div className="selected-file"><div className="selected-icon"><FileUp size={18}/></div><div><strong>{file.name}</strong><span>{(file.size / 1024 / 1024).toFixed(2)} MB</span></div><button className="icon-btn light" onClick={() => { setFile(null); setStage("idle"); setProgress(0); setUrl(""); setDeleteUrl(""); }} aria-label="Remove file"><X size={16}/></button></div></> : <button className="drop-content" onClick={() => inputRef.current?.click()}><div className="drop-icon"><UploadCloud size={23}/></div><strong>Choose a file or drag it here</strong><span>Up to 100 MB · Any file type</span></button>}
       </div>
-      <div className="upload-fields"><label><span>Delete after</span><select value={expire} onChange={(e) => setExpire(e.target.value)}><option value="3600">1 hour</option><option value="21600">6 hours</option><option value="86400">24 hours</option><option value="172800">48 hours</option></select></label><button className="button primary" onClick={() => void startUpload()} disabled={!file || busy}><Sparkles size={16}/>{busy ? <><LoaderCircle size={16} className="spin"/> {label}</> : "Upload file"}</button></div>
+      <div className="expire-pills" role="group" aria-label="Delete after">
+        {[["3600", "1 hour"], ["21600", "6 hours"], ["86400", "24 hours"], ["172800", "48 hours"]].map(([v, l]) => (
+          <button key={v} type="button" className={expire === v ? "on" : ""} onClick={() => setExpire(v)}>{l}</button>
+        ))}
+      </div>
+      <div className="upload-fields"><button className="button primary" onClick={() => void startUpload()} disabled={!file || busy}><Sparkles size={16}/>{busy ? <><LoaderCircle size={16} className="spin"/> {label}</> : "Upload file"}</button></div>
       <div className="progress-wrap"><div className="progress-track"><div className="progress-bar" style={{ width: `${progress}%` }}/></div><div className="progress-meta"><span>{label}</span><span>{progress}%</span></div></div>
       {message && <div className={`upload-message ${stage === "error" ? "error" : stage === "done" ? "success" : ""}`}>{stage === "done" ? <CheckCircle2 size={16}/> : stage === "error" ? <X size={16}/> : <ShieldCheck size={16}/>}<span>{message}</span></div>}
       {url && <div className="share-result"><div><span>Share URL</span><a href={url} target="_blank" rel="noreferrer">{url}</a></div><button className="button ghost" onClick={() => void copy(url)}><Copy size={15}/> Copy</button></div>}
