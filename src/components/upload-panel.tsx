@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { CheckCircle2, Copy, FileUp, LoaderCircle, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
+import { sileo } from "sileo";
 
 const MAX = 100 * 1024 * 1024;
 
@@ -28,22 +29,30 @@ export function UploadPanel() {
   function choose(next: File | null) {
     if (!next) return;
     setUrl(""); setDeleteUrl(""); setMessage("");
-    if (next.size > MAX) { setStage("error"); setMessage("This guest profile is capped at 100 MB."); return; }
+    if (next.size > MAX) { setStage("error"); setMessage("This guest profile is capped at 100 MB."); sileo.error({ title: "File too large", description: "This guest profile is capped at 100 MB." }); return; }
     const blocked = validateFile(next.name);
-    if (blocked) { setStage("error"); setMessage(blocked); return; }
+    if (blocked) { setStage("error"); setMessage(blocked); sileo.error({ title: "File not allowed", description: blocked }); return; }
     setFile(next); setStage("idle"); setProgress(0);
   }
 
   async function startUpload() {
     if (!file || busy) return;
     setStage("uploading"); setProgress(30); setMessage(""); setUrl(""); setDeleteUrl("");
-    try {
-      const form = new FormData();
-      form.set("file", file, file.name);
-        form.set("expireSeconds", expire);
-      const res = await fetch("/api/upload", { method: "POST", body: form });
+    const form = new FormData();
+    form.set("file", file, file.name);
+      form.set("expireSeconds", expire);
+    const upload = fetch("/api/upload", { method: "POST", body: form }).then(async (res) => {
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || "Upload failed");
+      return data;
+    });
+    sileo.promise(upload, {
+      loading: { title: `Uploading ${file.name}…` },
+      success: { title: "Upload complete — link ready" },
+      error: (e) => ({ title: e instanceof Error ? e.message : "Upload failed" }),
+    });
+    try {
+      const data = await upload;
       setUrl(data.shareUrl || data.directUrl || "");
       if (data.deleteUrl) setDeleteUrl(data.deleteUrl);
       setProgress(100); setStage("done");
@@ -54,8 +63,14 @@ export function UploadPanel() {
   }
 
   async function copy(text: string) {
-    await navigator.clipboard.writeText(text);
-    setMessage("Link copied.");
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage("Link copied.");
+      sileo.success({ title: "Link copied." });
+    } catch {
+      setMessage("Couldn't copy the link — copy it manually.");
+      sileo.error({ title: "Couldn't copy link", description: "Your browser blocked clipboard access — copy the link manually." });
+    }
   }
 
   return (

@@ -3,6 +3,9 @@
 :root{
   --bg:#F3F5FE;--paper:#FFFFFF;--line:#E3E8FB;--ink:#191233;--muted:#6B7280;
   --accent:#6D28D9;--accent2:#2563EB;--accent-soft:#F1EBFE;--red:#DC2626;
+  /* sileo toast theme: state colors matched to the light lavender / violet app theme */
+  --sileo-state-success:#16A34A;--sileo-state-error:#DC2626;--sileo-state-loading:#6D28D9;
+  --sileo-state-info:#2563EB;--sileo-state-warning:#D97706;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
