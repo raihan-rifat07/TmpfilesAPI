@@ -1,29 +1,221 @@
-# tmpfiles — guest file uploader
+<div align="center">
 
-A clean, airy guest uploader for **https://tmpfiles.org** — violet gradient, timer card, expiry pills, Sfile-inspired but its own design.
+![TmpfilesAPI banner](docs/banner.png)
 
-- Guest upload, no account, no API key.
-- Guest cap: **100 MB** per file. Deleted after 1 hour by default (expire 60–172800s).
-- Any file type.
-- One API route: `POST /api/upload` (multipart `file`, `expireSeconds?` for
-  tmpfiles) → `{ ok, shareUrl, directUrl?, deleteUrl?, note? }`.
-- `GET /api/health` for deploy smoke checks.
+# TmpfilesAPI
+
+**Share it now. Gone when you say so. A clean, airy guest uploader for [tmpfiles.org](https://tmpfiles.org) — no account, no API key, up to 100 MB per file, and you pick the expiry.**
+
+[![Next.js](https://img.shields.io/badge/Next.js-15.5.2-black?style=flat-square&logo=next.js)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19.1.1-61DAFB?style=flat-square&logo=react)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.2-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
+[![Node](https://img.shields.io/badge/Node-%3E%3D%2020-3c873a?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Provider](https://img.shields.io/badge/provider-tmpfiles.org-6D28D9?style=flat-square)](https://tmpfiles.org)
+[![Guest cap](https://img.shields.io/badge/guest%20cap-100%20MB-6D28D9?style=flat-square)](#features)
+[![Deploy](https://img.shields.io/badge/deploy-Render%20%7C%20Docker-0ea5e9?style=flat-square)](#self-hosting)
+
+[Features](#features) · [API reference](#api-reference) · [Provider protocol](#provider-protocol) · [Architecture](#architecture) · [Self-hosting](#self-hosting) · [Limitations](#limitations) · [Changelog](#changelog)
+
+</div>
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [API reference](#api-reference)
+- [Provider protocol](#provider-protocol)
+- [Architecture](#architecture)
+- [Self-hosting](#self-hosting)
+- [Configuration](#configuration)
+- [Limitations](#limitations)
+- [Changelog](#changelog)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+
+---
+
+## Overview
+
+TmpfilesAPI is a single-purpose guest uploader for [tmpfiles.org](https://tmpfiles.org). The web UI is light lavender with a violet gradient (`#6D28D9 → #2563EB`), a timer card showing the default 60:00 lifetime, and expiry pills for 1 h / 6 h / 24 h / 48 h. The backend is one API route that proxies the file straight to tmpfiles — nothing is stored on this server: no database, no disk storage, no accounts.
+
+The share URL is the **direct download link** (`https://tmpfiles.org/dl/<token>/<id>/<name>`) — no preview page, no waiting room. The file auto-deletes after the expiry you choose.
+
+> **Live demo:** none linked — the Render service (`tmpfilesapi.onrender.com`) did not return 200 on `/api/health` when checked on 2026-12-01, so no Live Demo button is included rather than linking a dead URL. Deploy it yourself with the [Render blueprint](#self-hosting) and the health check will tell you it is up.
+
+---
+
+## Features
+
+### Upload
+
+| Feature | Details |
+|---|---|
+| Drag and drop | Drop a file anywhere on the dropzone, or click to pick one |
+| Any file type | Images, video, audio, documents, archives — no allowlist |
+| 100 MB guest cap | Oversize files are rejected up front with a clear message |
+| You pick the expiry | 1 h, 6 h, 24 h or 48 h pills in the uploader (60–172800 s via the API); default 1 hour |
+| Live progress | Upload progress bar with stage label (`idle → uploading → done / error`) |
+| One-click copy | Copy the share link to the clipboard; toast confirms or tells you to copy manually |
+| Toasts | Sileo toasts for success, copy, and error states |
+
+### Interface
+
+| Feature | Details |
+|---|---|
+| Light lavender design | Airy light surfaces, violet gradient accent, Plus Jakarta Sans |
+| Timer card | Big `60:00` countdown showing the default lifetime before the file auto-deletes |
+| Expiry pills | 1 hour / 6 hours / 24 hours / 48 hours, selectable before upload |
+| Responsive | Single-column layout that works on desktop and mobile |
+| Lucide icons | No emoji anywhere in the UI |
+
+### API
+
+| Feature | Details |
+|---|---|
+| One upload route | `POST /api/upload`, multipart `file` + optional `expireSeconds` |
+| Health probe | `GET /api/health` for deploy smoke checks |
+| No auth | No token, key, or session needed for either endpoint |
+| Direct-link resolution | The server resolves the `/dl/` direct link from the preview page (3 retries), falling back to the preview URL |
+| Structured errors | `{ ok: false, error }` with honest HTTP status codes (see [API reference](#api-reference)) |
+
+### Deployment
+
+| Feature | Details |
+|---|---|
+| Render blueprint | `render.yaml` — Docker, free plan, `/api/health` health check |
+| Docker | Multi-stage `node:20-alpine` build, Next.js standalone output |
+| Zero required env vars | The provider URL has a sane default; see [Configuration](#configuration) |
+
+---
+
+## API reference
+
+Base URL: your deployment, e.g. `http://localhost:3000`.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/upload` | Upload one file (multipart `file`, optional `expireSeconds`) to tmpfiles as a guest |
+| `GET` | `/api/health` | Liveness probe — `{ ok, service, provider, timestamp }` |
+
+### `POST /api/upload`
+
+**Request** — `multipart/form-data`:
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `file` | file | yes | The file to upload, max 100 MB |
+| `expireSeconds` | number | no | Seconds until the provider deletes the file — 60–172800, default 3600 (1 h). Out-of-range values are clamped |
+
+**Success response** — `200`:
+
+```json
+{
+  "ok": true,
+  "shareUrl": "https://tmpfiles.org/dl/AbC123xYz/wuAsY52fWZ3N/sfilex-test.png",
+  "directUrl": "https://tmpfiles.org/dl/AbC123xYz/wuAsY52fWZ3N/sfilex-test.png",
+  "pageUrl": "https://tmpfiles.org/wuAsY52fWZ3N/sfilex-test.png",
+  "note": "Uploaded to tmpfiles — deleted after 60 min."
+}
+```
+
+`shareUrl` is the direct `/dl/` link when the server could resolve it; otherwise it falls back to the preview `pageUrl`. The note states the lifetime in minutes.
+
+**Error response** — `{ ok: false, error }`:
+
+```json
+{ "ok": false, "error": "file is required" }
+```
+
+| Status | Meaning |
+|---|---|
+| `400` | No file in the request, or an empty file |
+| `413` | File is larger than the 100 MB guest limit |
+| `502` | tmpfiles.org was unreachable, timed out (60 s), or returned an unexpected response |
+
+### `GET /api/health`
+
+```json
+{
+  "ok": true,
+  "service": "tmpfiles-api",
+  "provider": "https://tmpfiles.org",
+  "timestamp": "2026-12-01T12:00:00.000Z"
+}
+```
+
+### cURL examples
+
+```bash
+# Upload a file, default 1-hour expiry
+curl -X POST http://localhost:3000/api/upload \
+  -F "file=@photo.png"
+
+# Upload a file that lives 24 hours (86400 seconds)
+curl -X POST http://localhost:3000/api/upload \
+  -F "file=@photo.png" \
+  -F "expireSeconds=86400"
+
+# Health check
+curl http://localhost:3000/api/health
+```
+
+### JavaScript example
+
+```js
+const form = new FormData();
+form.set("file", file, file.name);
+form.set("expireSeconds", "3600");
+const res = await fetch("/api/upload", { method: "POST", body: form });
+const data = await res.json(); // { ok, shareUrl, directUrl, pageUrl, note }
+```
+
+---
 
 ## Provider protocol
 
-Official API docs (`https://tmpfiles.org/api`, read live 2026-11-30):
+tmpfiles.org's official API ([docs](https://tmpfiles.org/api), read live 2026-11-30). Implemented in [`src/lib/tmpfiles-client.ts`](src/lib/tmpfiles-client.ts).
 
-- `POST https://tmpfiles.org/api/v1/upload`, form field `file` (max 100 MB), optional `expire` seconds (60–172800, default 3600).
-- Response: `{ "status": "success", "data": { "url": "https://tmpfiles.org/<id>/<name>" } }`.
-- The returned URL is a **preview page**, not the file. The direct link is inside it: `https://tmpfiles.org/dl/<token>/<id>/<name>` — the token is minted fresh on every preview-page view.
+| Step | Detail |
+|---|---|
+| Endpoint | `POST https://tmpfiles.org/api/v1/upload` |
+| Form fields | `file` (max 100 MB), optional `expire` seconds (60–172800, default 3600) |
+| Success | `{ "status": "success", "data": { "url": "https://tmpfiles.org/<id>/<name>" } }` |
+| Preview vs direct | The returned URL is a **preview page**, not the file. The direct link is inside it: `https://tmpfiles.org/dl/<token>/<id>/<name>` — the token is minted fresh on every preview-page view |
+| Direct-link resolution | The server fetches the preview page and extracts the `/dl/` URL (regex on the page HTML), retrying 3× with backoff — the preview GET can fail transiently while the upload POST succeeds |
+| Timeout | 60 s (`TMPFILES_TIMEOUT_MS`), browser `User-Agent` header sent |
 
-**Verified 2026-11-30:** 68 B PNG uploaded (200) → preview URL → `/dl/<token>/…` downloaded **byte-identical**, through the API and through this app's UI. One quirk fixed: the preview-page GET throws transiently inside the Next.js server while the upload POST succeeds, so the resolver retries 3× before falling back to the preview URL.
+**Verification (2026-11-30):** a 68 B PNG uploaded (200) through the API and through this app's UI → preview URL → `/dl/<token>/…` downloaded **byte-identical**. Verified end to end, API and UI.
 
-## Verification
+---
 
-VERIFIED end to end (2026-11-30): upload + direct /dl/ download byte-identical, API and UI.
+## Architecture
 
-## Run locally
+```mermaid
+flowchart LR
+  subgraph Client
+    UI[Web UI<br/>light lavender · timer card · expiry pills · drag & drop]
+  end
+  UI -->|multipart file + expireSeconds| API
+  subgraph TmpfilesAPI - Next.js 15
+    API[POST /api/upload<br/>400 empty · 413 over 100 MB · clamp 60–172800 s] --> TF[tmpfiles-client.ts<br/>upload + /dl/ resolver · 3 retries]
+    API --> H[GET /api/health]
+  end
+  TF -->|POST /api/v1/upload<br/>file + expire| UP[(tmpfiles.org)]
+  UP -->|preview page URL| TF
+  TF -->|GET preview page<br/>extract /dl/ link| DL[(tmpfiles.org/dl/...<br/>direct download)]
+  DL --> UI
+```
+
+No database, no disk storage, no queue — the file streams from the browser through the Next.js route to tmpfiles in a single request, and the direct link is resolved in the same request.
+
+---
+
+## Self-hosting
+
+<details>
+<summary><strong>Run locally</strong></summary>
 
 ```bash
 npm install
@@ -31,12 +223,72 @@ npm run dev      # http://localhost:3000
 npm run build && npm run start
 ```
 
-## Deploy (Render)
+Requires Node.js 20+.
 
-Blueprint included (`render.yaml`, Docker). No env vars are required — the
-provider URL has a sane default; see `.env.example` to override it.
+</details>
 
-## Stack
+<details>
+<summary><strong>Deploy on Render</strong></summary>
 
-Next.js 15 / React 19 / TypeScript, no database, no storage — files go
-straight to the provider.
+1. Push the project to GitHub.
+2. In Render choose **New → Blueprint** and select the repository. `render.yaml` configures everything (Docker, free plan, health check on `/api/health`).
+3. No env vars are required.
+
+</details>
+
+<details>
+<summary><strong>Docker</strong></summary>
+
+```bash
+docker build -t tmpfiles-api .
+docker run -d --name tmpfiles-api -p 3000:3000 tmpfiles-api
+```
+
+Multi-stage `node:20-alpine` build; the runner stage ships the Next.js standalone output plus `public/`.
+
+</details>
+
+---
+
+## Configuration
+
+Everything is optional. A `.env` file in the project root is read by Next.js.
+
+| Variable | Default | Description |
+|---|---|---|
+| `TMPFILES_BASE_URL` | `https://tmpfiles.org` | Provider base URL — override only if the provider moves |
+| `TMPFILES_TIMEOUT_MS` | `60000` | Upstream request timeout in milliseconds |
+
+---
+
+## Limitations
+
+- **Temporary by design.** Files are deleted after the expiry you choose (1 hour by default, max 48 hours). This is a sharing link, not storage — do not upload anything you need to keep.
+- **No delete link.** The UI has a slot for a `deleteUrl`, but the route does not return one — tmpfiles' API returns only the preview URL. Once uploaded, you cannot delete early or extend the lifetime.
+- **No multi-file upload.** One file per request; send parallel requests for several files.
+- **Direct link depends on the preview page.** If the preview-page fetch fails 3×, `shareUrl` falls back to the preview page URL instead of the direct `/dl/` link — the upload itself still succeeded.
+- **Single provider.** This repo is the tmpfiles mirror only. The sibling projects are [CatboxAPI](https://github.com/raihan-rifat07/CatboxAPI) (permanent-ish direct links, 200 MB) and [UploadKonAPI](https://github.com/raihan-rifat07/UploadKonAPI).
+
+### Responsible use
+
+tmpfiles.org has its own terms of service. You are responsible for the content uploaded through your instance — do not use it to host illegal, abusive, or infringing material. Because links self-delete, do not use this service for anything that must be retained or audited later.
+
+---
+
+## Changelog
+
+| Version | Date | Notes |
+|---|---|---|
+| v1.0.0 | 2026-11-30 | Standalone SfileX-style guest uploader, no key |
+| v1.1.0 | 2026-11-30 | Own distinct UI (Sfile-inspired only) + anchor fix |
+| _unreleased_ | 2026-12-01 | Sileo toasts and gooey search tabs (`24d37cd`, on `main`, no tag yet) |
+
+## Roadmap
+
+- Multi-file queue in the UI
+- Show the exact deletion time (not just minutes) in the result card
+- Optional direct-link-only mode that fails loudly instead of falling back to the preview URL
+
+## Contributing
+
+Small, focused pull requests are welcome. Keep the scope to one provider and one feature, keep the UI light/violet and emoji-free, and do not add a database or server-side storage — the no-storage design is the point. Run `npm run typecheck` and `npm run build` before opening a PR.
