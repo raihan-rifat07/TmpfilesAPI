@@ -1,6 +1,6 @@
 {
   "name": "tmpfiles-api",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "A light, airy guest uploader for tmpfiles.org \u2014 violet gradient, timer card, expiry pills, Sfile-inspired but its own design.",
   "scripts": {
