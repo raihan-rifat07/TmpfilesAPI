@@ -1,50 +1,83 @@
-<div align="center">
+<!-- ==================== HEADER ==================== -->
+
+<p align="center">
+  <img src="public/favicon.svg" alt="TmpfilesAPI Logo" width="110">
+</p>
+
+<h1 align="center">TmpfilesAPI</h1>
+
+<p align="center">
+  <strong>Share it now. Gone when you say so.</strong>
+</p>
+
+<p align="center">
+  A clean, airy guest uploader for <a href="https://tmpfiles.org">tmpfiles.org</a> — no account, no API key, up to 100 MB per file, and you pick the expiry.
+</p>
+
+<p align="center">
+  <a href="https://github.com/raihan-rifat07/TmpfilesAPI">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub">
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/github/stars/raihan-rifat07/TmpfilesAPI?style=for-the-badge&logo=github&label=Stars" alt="Stars">
+  <img src="https://img.shields.io/github/forks/raihan-rifat07/TmpfilesAPI?style=for-the-badge&logo=github&label=Forks" alt="Forks">
+  <img src="https://img.shields.io/github/issues/raihan-rifat07/TmpfilesAPI?style=for-the-badge&label=Issues" alt="Issues">
+  <img src="https://img.shields.io/github/last-commit/raihan-rifat07/TmpfilesAPI?style=for-the-badge&label=Last Commit" alt="Last Commit">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-15.5.2-black?style=flat-square&logo=next.js" alt="Next.js">
+  <img src="https://img.shields.io/badge/React-19.1.1-61DAFB?style=flat-square&logo=react" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-5.9.2-3178C6?style=flat-square&logo=typescript" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Node-%3E%3D%2020-3c873a?style=flat-square&logo=node.js&logoColor=white" alt="Node">
+  <img src="https://img.shields.io/badge/provider-tmpfiles.org-6D28D9?style=flat-square" alt="Provider">
+  <img src="https://img.shields.io/badge/guest%20cap-100%20MB-6D28D9?style=flat-square" alt="Guest cap">
+  <img src="https://img.shields.io/badge/deploy-Render%20%7C%20Docker-0ea5e9?style=flat-square" alt="Deploy">
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#provider-protocol">Provider Protocol</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#self-hosting">Self-Hosting</a> ·
+  <a href="#limitations">Limitations</a> ·
+  <a href="#changelog">Changelog</a>
+</p>
+
+---
+
+## Screenshots
 
 ![TmpfilesAPI banner](docs/banner.png)
 
-# TmpfilesAPI
-
-**Share it now. Gone when you say so. A clean, airy guest uploader for [tmpfiles.org](https://tmpfiles.org) — no account, no API key, up to 100 MB per file, and you pick the expiry.**
-
-[![Next.js](https://img.shields.io/badge/Next.js-15.5.2-black?style=flat-square&logo=next.js)](https://nextjs.org)
-[![React](https://img.shields.io/badge/React-19.1.1-61DAFB?style=flat-square&logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.2-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
-[![Node](https://img.shields.io/badge/Node-%3E%3D%2020-3c873a?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
-[![Provider](https://img.shields.io/badge/provider-tmpfiles.org-6D28D9?style=flat-square)](https://tmpfiles.org)
-[![Guest cap](https://img.shields.io/badge/guest%20cap-100%20MB-6D28D9?style=flat-square)](#features)
-[![Deploy](https://img.shields.io/badge/deploy-Render%20%7C%20Docker-0ea5e9?style=flat-square)](#self-hosting)
-
-[Features](#features) · [API reference](#api-reference) · [Provider protocol](#provider-protocol) · [Architecture](#architecture) · [Self-hosting](#self-hosting) · [Limitations](#limitations) · [Changelog](#changelog)
-
-</div>
-
----
-
-## Table of contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [API reference](#api-reference)
-- [Provider protocol](#provider-protocol)
-- [Architecture](#architecture)
-- [Self-hosting](#self-hosting)
-- [Configuration](#configuration)
-- [Limitations](#limitations)
-- [Changelog](#changelog)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-
----
+The banner above (`docs/banner.png`) is the project's header image. No live-site screenshot is included: the Render service (`tmpfilesapi.onrender.com`) returned 404 on both `/` and `/api/health` when checked on 2026-12-05, so there is no verified live deployment to screenshot.
 
 ## Overview
 
-TmpfilesAPI is a single-purpose guest uploader for [tmpfiles.org](https://tmpfiles.org). The web UI is light lavender with a violet gradient (`#6D28D9 → #2563EB`), a timer card showing the default 60:00 lifetime, and expiry pills for 1 h / 6 h / 24 h / 48 h. The backend is one API route that proxies the file straight to tmpfiles — nothing is stored on this server: no database, no disk storage, no accounts.
+**TmpfilesAPI** is a single-purpose guest uploader for [tmpfiles.org](https://tmpfiles.org). The web UI is light lavender with a violet gradient (`#6D28D9 → #2563EB`), a timer card showing the default 60:00 lifetime, and expiry pills for 1 h / 6 h / 24 h / 48 h. The backend is one API route that proxies the file straight to tmpfiles — nothing is stored on this server: no database, no disk storage, no accounts.
 
 The share URL is the **direct download link** (`https://tmpfiles.org/dl/<token>/<id>/<name>`) — no preview page, no waiting room. The file auto-deletes after the expiry you choose.
 
-> **Live demo:** none linked — the Render service (`tmpfilesapi.onrender.com`) did not return 200 on `/api/health` when checked on 2026-12-01, so no Live Demo button is included rather than linking a dead URL. Deploy it yourself with the [Render blueprint](#self-hosting) and the health check will tell you it is up.
+> **Live demo:** none linked — the Render service (`tmpfilesapi.onrender.com`) returned 404 on `/api/health` when checked on 2026-12-01, and again on 2026-12-05 (both `/` and `/api/health` return 404), so no Live Demo button is included rather than linking a dead URL. Deploy it yourself with the [Render blueprint](#self-hosting) and the health check will tell you it is up.
 
----
+### Project Highlights
+
+| Component | Technology |
+|---|---|
+| Framework | Next.js 15.5.2 (App Router) |
+| Frontend | React 19.1.1 + TypeScript 5.9.2 |
+| Styling | Plain CSS, Plus Jakarta Sans |
+| Upload API | `POST /api/upload` (multipart) |
+| Health Probe | `GET /api/health` |
+| Provider | tmpfiles.org official upload API |
+| Storage | None — no database, no disk, no accounts |
+| Deployment | Render blueprint (Docker) or Docker directly |
 
 ## Features
 
@@ -88,9 +121,40 @@ The share URL is the **direct download link** (`https://tmpfiles.org/dl/<token>/
 | Docker | Multi-stage `node:20-alpine` build, Next.js standalone output |
 | Zero required env vars | The provider URL has a sane default; see [Configuration](#configuration) |
 
----
+## Architecture
 
-## API reference
+```mermaid
+flowchart LR
+    subgraph Client
+        UI[Web UI
+        light lavender · timer card · expiry pills · drag & drop]
+    end
+
+    UI -->|multipart file + expireSeconds| API
+
+    subgraph TmpfilesAPI - Next.js 15
+        API[POST /api/upload
+        400 empty · 413 over 100 MB · clamp 60–172800 s] --> TF[tmpfiles-client.ts
+        upload + /dl/ resolver · 3 retries]
+
+        API --> H[GET /api/health]
+    end
+
+    TF -->|POST /api/v1/upload
+    file + expire| UP[(tmpfiles.org)]
+
+    UP -->|preview page URL| TF
+
+    TF -->|GET preview page
+    extract /dl/ link| DL[(tmpfiles.org/dl/...
+    direct download)]
+
+    DL --> UI
+```
+
+No database, no disk storage, no queue — the file streams from the browser through the Next.js route to tmpfiles in a single request, and the direct link is resolved in the same request.
+
+## API Reference
 
 Base URL: your deployment, e.g. `http://localhost:3000`.
 
@@ -165,15 +229,16 @@ curl http://localhost:3000/api/health
 
 ```js
 const form = new FormData();
+
 form.set("file", file, file.name);
 form.set("expireSeconds", "3600");
+
 const res = await fetch("/api/upload", { method: "POST", body: form });
+
 const data = await res.json(); // { ok, shareUrl, directUrl, pageUrl, note }
 ```
 
----
-
-## Provider protocol
+## Provider Protocol
 
 tmpfiles.org's official API ([docs](https://tmpfiles.org/api), read live 2026-11-30). Implemented in [`src/lib/tmpfiles-client.ts`](src/lib/tmpfiles-client.ts).
 
@@ -186,69 +251,62 @@ tmpfiles.org's official API ([docs](https://tmpfiles.org/api), read live 2026-11
 | Direct-link resolution | The server fetches the preview page and extracts the `/dl/` URL (regex on the page HTML), retrying 3× with backoff — the preview GET can fail transiently while the upload POST succeeds |
 | Timeout | 60 s (`TMPFILES_TIMEOUT_MS`), browser `User-Agent` header sent |
 
-**Verification (2026-11-30):** a 68 B PNG uploaded (200) through the API and through this app's UI → preview URL → `/dl/<token>/…` downloaded **byte-identical**. Verified end to end, API and UI.
+**Verification (2026-11-30):** a 68 B PNG uploaded (200) through the API and through this app's UI → preview URL → `/dl/…` downloaded **byte-identical**. Verified end to end, API and UI.
 
----
+## Technology Stack
 
-## Architecture
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=nextjs,react,ts,nodejs,docker,git,github" alt="Technology Stack">
+</p>
 
-```mermaid
-flowchart LR
-  subgraph Client
-    UI[Web UI<br/>light lavender · timer card · expiry pills · drag & drop]
-  end
-  UI -->|multipart file + expireSeconds| API
-  subgraph TmpfilesAPI - Next.js 15
-    API[POST /api/upload<br/>400 empty · 413 over 100 MB · clamp 60–172800 s] --> TF[tmpfiles-client.ts<br/>upload + /dl/ resolver · 3 retries]
-    API --> H[GET /api/health]
-  end
-  TF -->|POST /api/v1/upload<br/>file + expire| UP[(tmpfiles.org)]
-  UP -->|preview page URL| TF
-  TF -->|GET preview page<br/>extract /dl/ link| DL[(tmpfiles.org/dl/...<br/>direct download)]
-  DL --> UI
+| Technology | Purpose |
+|---|---|
+| Next.js 15.5.2 | Full-stack framework (App Router) |
+| React 19.1.1 | UI |
+| TypeScript 5.9.2 | Language |
+| Node.js 20+ | Runtime |
+| Lucide | Icons |
+| Sileo | Toasts |
+| Docker | Deployment (`node:20-alpine`, standalone output) |
+
+## Installation
+
+### Requirements
+
+- Node.js 20+
+- npm
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/raihan-rifat07/TmpfilesAPI.git
+cd TmpfilesAPI
 ```
 
-No database, no disk storage, no queue — the file streams from the browser through the Next.js route to tmpfiles in a single request, and the direct link is resolved in the same request.
-
----
-
-## Self-hosting
-
-<details>
-<summary><strong>Run locally</strong></summary>
+### 2. Install Dependencies
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+```
+
+### 3. Run Locally
+
+```bash
+npm run dev # http://localhost:3000
+```
+
+### 4. Production Build
+
+```bash
 npm run build && npm run start
 ```
 
-Requires Node.js 20+.
+### 5. Open the Application
 
-</details>
-
-<details>
-<summary><strong>Deploy on Render</strong></summary>
-
-1. Push the project to GitHub.
-2. In Render choose **New → Blueprint** and select the repository. `render.yaml` configures everything (Docker, free plan, health check on `/api/health`).
-3. No env vars are required.
-
-</details>
-
-<details>
-<summary><strong>Docker</strong></summary>
-
-```bash
-docker build -t tmpfiles-api .
-docker run -d --name tmpfiles-api -p 3000:3000 tmpfiles-api
+```text
+http://localhost:3000
 ```
-
-Multi-stage `node:20-alpine` build; the runner stage ships the Next.js standalone output plus `public/`.
-
-</details>
-
----
 
 ## Configuration
 
@@ -259,7 +317,84 @@ Everything is optional. A `.env` file in the project root is read by Next.js.
 | `TMPFILES_BASE_URL` | `https://tmpfiles.org` | Provider base URL — override only if the provider moves |
 | `TMPFILES_TIMEOUT_MS` | `60000` | Upstream request timeout in milliseconds |
 
----
+### Example Configuration
+
+```env
+TMPFILES_BASE_URL=https://tmpfiles.org
+TMPFILES_TIMEOUT_MS=60000
+```
+
+## Project Structure
+
+```text
+TmpfilesAPI/
+├── docs/
+│   └── banner.png            # README banner image
+│
+├── public/
+│   ├── favicon.svg           # Site icon (metadata `icon`)
+│   ├── icon.svg              # Apple touch icon (metadata `apple`)
+│   └── robots.txt
+│
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── health/route.ts   # GET /api/health
+│   │   │   └── upload/route.ts   # POST /api/upload
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── site-shell.tsx    # Header, nav, footer
+│   │   └── upload-panel.tsx  # Dropzone, expiry pills, progress, result
+│   └── lib/
+│       └── tmpfiles-client.ts  # tmpfiles.org adapter + /dl/ resolver
+│
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── next-env.d.ts
+├── next.config.mjs
+├── package.json
+├── package-lock.json
+├── render.yaml
+└── tsconfig.json
+```
+
+## Self-Hosting
+
+### Deploy on Render
+
+1. Push the project to GitHub.
+2. In Render choose **New → Blueprint** and select the repository. `render.yaml` configures everything (Docker, free plan, health check on `/api/health`).
+3. No env vars are required.
+
+### Docker
+
+```bash
+docker build -t tmpfiles-api .
+docker run -d --name tmpfiles-api -p 3000:3000 tmpfiles-api
+```
+
+Multi-stage `node:20-alpine` build; the runner stage ships the Next.js standalone output plus `public/`.
+
+### Render Configuration
+
+| Setting | Value |
+|---|---|
+| Runtime | Docker |
+| Service name | `tmpfilesapi` |
+| Plan | Free |
+| Health check path | `/api/health` |
+
+## Testing
+
+There is no test suite. Before opening a PR, run:
+
+```bash
+npm run typecheck
+npm run build
+```
 
 ## Limitations
 
@@ -272,8 +407,6 @@ Everything is optional. A `.env` file in the project root is read by Next.js.
 ### Responsible use
 
 tmpfiles.org has its own terms of service. You are responsible for the content uploaded through your instance — do not use it to host illegal, abusive, or infringing material. Because links self-delete, do not use this service for anything that must be retained or audited later.
-
----
 
 ## Changelog
 
@@ -292,3 +425,19 @@ tmpfiles.org has its own terms of service. You are responsible for the content u
 ## Contributing
 
 Small, focused pull requests are welcome. Keep the scope to one provider and one feature, keep the UI light/violet and emoji-free, and do not add a database or server-side storage — the no-storage design is the point. Run `npm run typecheck` and `npm run build` before opening a PR.
+
+## License
+
+No `LICENSE` file is present in this repository, so no license is claimed here. Add one before treating the code as openly licensed.
+
+---
+
+<p align="center">
+  <strong>TmpfilesAPI</strong>
+  <br>
+  A lightweight guest uploader for tmpfiles.org — no account, no key, no storage.
+  <br><br>
+  <a href="https://github.com/raihan-rifat07/TmpfilesAPI">GitHub Repository</a>
+  <br>
+  <sub>Built with Next.js · React · TypeScript</sub>
+</p>
