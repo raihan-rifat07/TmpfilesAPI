@@ -427,8 +427,8 @@ tmpfiles.org has its own terms of service. You are responsible for the content u
 Small, focused pull requests are welcome. Keep the scope to one provider and one feature, keep the UI light/violet and emoji-free, and do not add a database or server-side storage — the no-storage design is the point. Run `npm run typecheck` and `npm run build` before opening a PR.
 
 ## License
-
-No `LICENSE` file is present in this repository, so no license is claimed here. Add one before treating the code as openly licensed.
+Copyright (C) 2026 Raihan A. (raihan-rifat07).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
 
 ---
 
