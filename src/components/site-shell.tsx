@@ -3,13 +3,42 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, UploadCloud } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { EffectsCanvas } from "./effects/EffectsCanvas";
+import { EffectsToggle } from "./effects/EffectsToggle";
+import {
+  DEFAULT_EFFECT_SETTINGS,
+  EFFECT_STORAGE_KEY,
+  parseEffectSettings,
+  type EffectSettings,
+} from "@/src/lib/effects";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [effects, setEffects] = useState<EffectSettings>(DEFAULT_EFFECT_SETTINGS);
+
+  // Load the persisted effect choice (default: off) after mount.
+  useEffect(() => {
+    try {
+      setEffects(parseEffectSettings(window.localStorage.getItem(EFFECT_STORAGE_KEY)));
+    } catch {
+      // localStorage unavailable — stay with the default (off).
+    }
+  }, []);
+
+  const onEffectsChange = (next: EffectSettings) => {
+    setEffects(next);
+    try {
+      window.localStorage.setItem(EFFECT_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Non-fatal: the effect still applies for this session.
+    }
+  };
+
   return (
     <div className="app-shell">
+      <EffectsCanvas settings={effects} />
       <header className="nav-wrap">
         <div className="nav-glass">
           <Link href="/" className="brand" aria-label="tmpfiles home" onClick={() => setOpen(false)}>
@@ -23,6 +52,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           <div className="nav-actions">
             <span className="expire-note">⏱ Expires in 1h by default</span>
             <Link className="upload-nav" href="/#upload"><UploadCloud size={16}/> Upload</Link>
+            <EffectsToggle settings={effects} onChange={onEffectsChange} />
             <button className="mobile-toggle" onClick={() => setOpen((v) => !v)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>{open ? <X size={19}/> : <Menu size={19}/>}</button>
           </div>
         </div>
