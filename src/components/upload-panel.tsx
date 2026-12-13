@@ -1,66 +1,54 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { CheckCircle2, Copy, FileUp, LoaderCircle, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle2, Copy, ShieldCheck, X } from "lucide-react";
 import { sileo } from "sileo";
+import { FileUpload, setUploadExpireSeconds, type QueuePhase, type UploadItem } from "@/src/components/file-upload";
 
-const MAX = 100 * 1024 * 1024;
-
-function validateFile(filename: string): string | undefined {
-  return undefined;
+interface ShareResult {
+  id: string;
+  name: string;
+  url: string;
+  pageUrl?: string;
 }
 
-type Stage = "idle" | "uploading" | "done" | "error";
+const EXPIRES: [string, string][] = [
+  ["3600", "1 hour"],
+  ["21600", "6 hours"],
+  ["86400", "24 hours"],
+  ["172800", "48 hours"],
+];
 
 export function UploadPanel() {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [stage, setStage] = useState<Stage>("idle");
-  const [progress, setProgress] = useState(0);
-  const [message, setMessage] = useState("");
-  const [url, setUrl] = useState("");
-  const [deleteUrl, setDeleteUrl] = useState("");
-  const [dragging, setDragging] = useState(false);
   const [expire, setExpire] = useState("3600");
+  const [results, setResults] = useState<ShareResult[]>([]);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+  const toasted = useRef(new Set<string>());
 
-  const busy = stage === "uploading";
-  const label = useMemo(() => ({ idle: "Ready to upload", uploading: "Uploading securely…", done: "Upload completed", error: "Upload stopped" }[stage]), [stage]);
+  // The dropzone's real uploader reads this before each POST.
+  useEffect(() => {
+    setUploadExpireSeconds(Number(expire));
+  }, [expire]);
 
-  function choose(next: File | null) {
-    if (!next) return;
-    setUrl(""); setDeleteUrl(""); setMessage("");
-    if (next.size > MAX) { setStage("error"); setMessage("This guest profile is capped at 100 MB."); sileo.error({ title: "File too large", description: "This guest profile is capped at 100 MB." }); return; }
-    const blocked = validateFile(next.name);
-    if (blocked) { setStage("error"); setMessage(blocked); sileo.error({ title: "File not allowed", description: blocked }); return; }
-    setFile(next); setStage("idle"); setProgress(0);
-  }
-
-  async function startUpload() {
-    if (!file || busy) return;
-    setStage("uploading"); setProgress(30); setMessage(""); setUrl(""); setDeleteUrl("");
-    const form = new FormData();
-    form.set("file", file, file.name);
-      form.set("expireSeconds", expire);
-    const upload = fetch("/api/upload", { method: "POST", body: form }).then(async (res) => {
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Upload failed");
-      return data;
-    });
-    sileo.promise(upload, {
-      loading: { title: `Uploading ${file.name}…` },
-      success: { title: "Upload complete — link ready" },
-      error: (e) => ({ title: e instanceof Error ? e.message : "Upload failed" }),
-    });
-    try {
-      const data = await upload;
-      setUrl(data.shareUrl || data.directUrl || "");
-      if (data.deleteUrl) setDeleteUrl(data.deleteUrl);
-      setProgress(100); setStage("done");
-      setMessage(data.note || "File is ready to share.");
-    } catch (e) {
-      setStage("error"); setMessage(e instanceof Error ? e.message : "Upload failed");
+  const handleChange = useCallback((items: UploadItem[], phase: QueuePhase) => {
+    const done = items.filter((i) => i.status === "done" && i.result);
+    setResults(done.map((i) => ({ id: i.id, name: i.info.name, url: i.result!.url, pageUrl: i.result!.pageUrl })));
+    setFailed(items.some((i) => i.status === "failed"));
+    // Toast once per finished file; retries and removes never re-toast.
+    for (const item of items) {
+      if (item.status === "done" && item.result && !toasted.current.has(`ok-${item.id}`)) {
+        toasted.current.add(`ok-${item.id}`);
+        sileo.success({ title: `Upload complete — ${item.info.name}` });
+        setMessage(`Uploaded to tmpfiles — deleted after ${Math.round(Number(expire) / 60)} min.`);
+      }
+      if (item.status === "failed" && !toasted.current.has(`err-${item.id}`)) {
+        toasted.current.add(`err-${item.id}`);
+        sileo.error({ title: `${item.info.name}: ${item.error || "upload failed"}`, description: "Check your connection and tap Retry." });
+      }
     }
-  }
+    if (phase === "empty") setMessage("");
+  }, [expire]);
 
   async function copy(text: string) {
     try {
@@ -77,20 +65,25 @@ export function UploadPanel() {
     <div className="upload-card" id="upload">
       <div className="upload-topline"><div><div className="eyebrow">Guest uploader</div><h2>Drop a file. Get a share link.</h2></div><div className="upload-chip"><ShieldCheck size={14}/> Direct upload</div></div>
       <p className="upload-sub">Temporary files, direct links — tmpfiles.org. Guest cap 100 MB — Deleted after 1 hour by default (expire 60–172800s).</p>
-      <div className={`dropzone${dragging ? " dragging" : ""}${file ? " has-file" : ""}`} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); choose(e.dataTransfer.files?.[0] || null); }}>
-        <input ref={inputRef} hidden type="file" onChange={(e) => choose(e.target.files?.[0] || null)} />
-        {file ? <><div className="selected-file"><div className="selected-icon"><FileUp size={18}/></div><div><strong>{file.name}</strong><span>{(file.size / 1024 / 1024).toFixed(2)} MB</span></div><button className="icon-btn light" onClick={() => { setFile(null); setStage("idle"); setProgress(0); setUrl(""); setDeleteUrl(""); }} aria-label="Remove file"><X size={16}/></button></div></> : <button className="drop-content" onClick={() => inputRef.current?.click()}><div className="drop-icon"><UploadCloud size={23}/></div><strong>Choose a file or drag it here</strong><span>Up to 100 MB · Any file type</span></button>}
+
+      <div className="fuw-wrap">
+        <FileUpload accent="#6D28D9" onChange={handleChange} />
       </div>
+
       <div className="expire-pills" role="group" aria-label="Delete after">
-        {[["3600", "1 hour"], ["21600", "6 hours"], ["86400", "24 hours"], ["172800", "48 hours"]].map(([v, l]) => (
+        {EXPIRES.map(([v, l]) => (
           <button key={v} type="button" className={expire === v ? "on" : ""} onClick={() => setExpire(v)}>{l}</button>
         ))}
       </div>
-      <div className="upload-fields"><button className="button primary" onClick={() => void startUpload()} disabled={!file || busy}><Sparkles size={16}/>{busy ? <><LoaderCircle size={16} className="spin"/> {label}</> : "Upload file"}</button></div>
-      <div className="progress-wrap"><div className="progress-track"><div className="progress-bar" style={{ width: `${progress}%` }}/></div><div className="progress-meta"><span>{label}</span><span>{progress}%</span></div></div>
-      {message && <div className={`upload-message ${stage === "error" ? "error" : stage === "done" ? "success" : ""}`}>{stage === "done" ? <CheckCircle2 size={16}/> : stage === "error" ? <X size={16}/> : <ShieldCheck size={16}/>}<span>{message}</span></div>}
-      {url && <div className="share-result"><div><span>Share URL</span><a href={url} target="_blank" rel="noreferrer">{url}</a></div><button className="button ghost" onClick={() => void copy(url)}><Copy size={15}/> Copy</button></div>}
-      {deleteUrl && <div className="share-result"><div><span>Delete URL (keep it safe)</span><a href={deleteUrl} target="_blank" rel="noreferrer">{deleteUrl}</a></div><button className="button ghost" onClick={() => void copy(deleteUrl)}><Copy size={15}/> Copy</button></div>}
+
+      {message && <div className={`upload-message ${failed ? "error" : results.length ? "success" : ""}`}>{results.length ? <CheckCircle2 size={16}/> : failed ? <X size={16}/> : <ShieldCheck size={16}/>}<span>{message}</span></div>}
+
+      {results.map((r) => (
+        <div className="share-result" key={r.id}>
+          <div><span>Share URL · {r.name}</span><a href={r.url} target="_blank" rel="noreferrer">{r.url}</a></div>
+          <button className="button ghost" onClick={() => void copy(r.url)}><Copy size={15}/> Copy</button>
+        </div>
+      ))}
     </div>
   );
 }

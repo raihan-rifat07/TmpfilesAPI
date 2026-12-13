@@ -2,7 +2,7 @@
   "name": "tmpfiles-api",
   "version": "1.1.1",
   "private": true,
-  "description": "A light, airy guest uploader for tmpfiles.org \u2014 violet gradient, timer card, expiry pills, Sfile-inspired but its own design.",
+  "description": "A light, airy guest uploader for tmpfiles.org — violet gradient, timer card, expiry pills, Sfile-inspired but its own design.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "gsap": "^3.15.1",
     "lucide-react": "0.468.0",
+    "motion": "^15.0.2",
     "next": "15.5.2",
     "react": "19.1.1",
     "react-dom": "19.1.1",
