@@ -54,9 +54,14 @@
 
 ## Screenshots
 
-![TmpfilesAPI banner](docs/banner.png)
+Fresh shots of the current UI, taken from a local run (2026-12-13).
 
-The banner above (`docs/banner.png`) is the project's header image. No live-site screenshot is included: the Render service (`tmpfilesapi.onrender.com`) returned 404 on both `/` and `/api/health` when checked on 2026-12-05, so there is no verified live deployment to screenshot.
+![Upload — timer card, expiry pills and cloud dropzone, desktop](docs/screenshots/upload-1440.png)
+![Upload in progress — real per-file progress, desktop](docs/screenshots/upload-queue-1440.png)
+![Effects menu — Off / Sakura / Snow + density, desktop](docs/screenshots/effects-toggle-1440.png)
+![Sakura petals falling, desktop](docs/screenshots/effects-sakura-1440.png)
+![Snowfall, desktop](docs/screenshots/effects-snow-1440.png)
+![Upload — mobile](docs/screenshots/upload-360.png)
 
 ## Overview
 
@@ -85,11 +90,11 @@ The share URL is the **direct download link** (`https://tmpfiles.org/dl/<token>/
 
 | Feature | Details |
 |---|---|
-| Drag and drop | Drop a file anywhere on the dropzone, or click to pick one |
+| Drag and drop | Cloud dropzone — drop files anywhere on the well, or click to pick them; multi-file queue with real per-file progress, retry and remove |
 | Any file type | Images, video, audio, documents, archives — no allowlist |
 | 100 MB guest cap | Oversize files are rejected up front with a clear message |
 | You pick the expiry | 1 h, 6 h, 24 h or 48 h pills in the uploader (60–172800 s via the API); default 1 hour |
-| Live progress | Upload progress bar with stage label (`idle → uploading → done / error`) |
+| Live progress | Real upload progress from the actual upload (no simulated progress): progress bar with stage label (`idle → uploading → done / error`) and per-file share URLs |
 | One-click copy | Copy the share link to the clipboard; toast confirms or tells you to copy manually |
 | Toasts | Sileo toasts for success, copy, and error states |
 
@@ -102,6 +107,14 @@ The share URL is the **direct download link** (`https://tmpfiles.org/dl/<token>/
 | Expiry pills | 1 hour / 6 hours / 24 hours / 48 hours, selectable before upload |
 | Responsive | Single-column layout that works on desktop and mobile |
 | Lucide icons | No emoji anywhere in the UI |
+
+### Appearance
+
+| Feature | Details |
+|---|---|
+| Canvas effects | Falling sakura petals or snowfall from the gear button in the header — Off / Sakura / Snow with a density slider (20–100 particles) |
+| Persistent choice | The effect and density are saved in the browser and restored on the next visit; off by default |
+| Respects the user | The animation pauses on a hidden tab and stays off when reduced motion is preferred; the canvas never blocks clicks |
 
 ### API
 
@@ -128,9 +141,17 @@ flowchart LR
     subgraph Client
         UI[Web UI
         light lavender · timer card · expiry pills · drag & drop]
+        Q[Upload queue
+        file-upload/ cloud well
+        XHR · real progress]
+        FX[Effects
+        canvas engine + gear menu
+        Off / Sakura / Snow · localStorage]
     end
 
-    UI -->|multipart file + expireSeconds| API
+    UI --> Q
+    UI --> FX
+    Q -->|multipart file + expireSeconds| API
 
     subgraph TmpfilesAPI - Next.js 15
         API[POST /api/upload
@@ -152,7 +173,7 @@ flowchart LR
     DL --> UI
 ```
 
-No database, no disk storage, no queue — the file streams from the browser through the Next.js route to tmpfiles in a single request, and the direct link is resolved in the same request.
+No database and no disk storage — the UI queues files and uploads them one at a time; each file streams from the browser through the Next.js route to tmpfiles in a single request, and the direct link is resolved in the same request.
 
 ## API Reference
 
@@ -329,7 +350,8 @@ TMPFILES_TIMEOUT_MS=60000
 ```text
 TmpfilesAPI/
 ├── docs/
-│   └── banner.png            # README banner image
+│   ├── banner.png            # README banner image
+│   └── screenshots/          # Fresh UI screenshots
 │
 ├── public/
 │   ├── favicon.svg           # Site icon (metadata `icon`)
@@ -345,9 +367,12 @@ TmpfilesAPI/
 │   │   ├── layout.tsx
 │   │   └── page.tsx
 │   ├── components/
+│   │   ├── effects/          # EffectsToggle + canvas (sakura / snow)
+│   │   ├── file-upload/      # Cloud well + queue + real-progress upload
 │   │   ├── site-shell.tsx    # Header, nav, footer
 │   │   └── upload-panel.tsx  # Dropzone, expiry pills, progress, result
 │   └── lib/
+│       ├── effects/              # Canvas effects engine + persisted settings
 │       └── tmpfiles-client.ts  # tmpfiles.org adapter + /dl/ resolver
 │
 ├── .env.example
@@ -400,7 +425,7 @@ npm run build
 
 - **Temporary by design.** Files are deleted after the expiry you choose (1 hour by default, max 48 hours). This is a sharing link, not storage — do not upload anything you need to keep.
 - **No delete link.** The UI has a slot for a `deleteUrl`, but the route does not return one — tmpfiles' API returns only the preview URL. Once uploaded, you cannot delete early or extend the lifetime.
-- **No multi-file upload.** One file per request; send parallel requests for several files.
+- **One file per API request.** The web UI queues several files and uploads them one at a time; send parallel requests for several files over the API.
 - **Direct link depends on the preview page.** If the preview-page fetch fails 3×, `shareUrl` falls back to the preview page URL instead of the direct `/dl/` link — the upload itself still succeeded.
 - **Single provider.** This repo is the tmpfiles mirror only. The sibling projects are [CatboxAPI](https://github.com/raihan-rifat07/CatboxAPI) (permanent-ish direct links, 200 MB) and [UploadKonAPI](https://github.com/raihan-rifat07/UploadKonAPI).
 
@@ -414,11 +439,11 @@ tmpfiles.org has its own terms of service. You are responsible for the content u
 |---|---|---|
 | v1.0.0 | 2026-11-30 | Standalone SfileX-style guest uploader, no key |
 | v1.1.0 | 2026-11-30 | Own distinct UI (Sfile-inspired only) + anchor fix |
+| _unreleased_ | 2026-12-13 | Cloud dropzone upload UI (multi-file queue, real progress) + canvas effects (sakura petals / snowfall, header toggle, persisted choice) |
 | _unreleased_ | 2026-12-01 | Sileo toasts and gooey search tabs (`24d37cd`, on `main`, no tag yet) |
 
 ## Roadmap
 
-- Multi-file queue in the UI
 - Show the exact deletion time (not just minutes) in the result card
 - Optional direct-link-only mode that fails loudly instead of falling back to the preview URL
 
